@@ -1,0 +1,35 @@
+name: build-test
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install toolchain (nasm + binutils)
+        run: sudo apt-get update && sudo apt-get install -y nasm binutils
+
+      - name: Build
+        run: make
+
+      - name: Run behavioural tests
+        run: make test
+
+      - name: ELF / symbol sanity check
+        run: |
+          file calc
+          echo "--- syscalls actually used (should be read/write/exit only) ---"
+          objdump -d calc | grep -A1 -E 'syscall' | head -n 40 || true
+          echo "--- exported globals ---"
+          objdump -t calc | grep -E ' g ' || true
+
+      - name: Upload binary artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: calc-binary
+          path: ./calc
